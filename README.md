@@ -107,6 +107,8 @@ Markdown images are resolved relative to the opened Markdown file and displayed 
 
 HTML images use the same local image resolution: `<img src="images/screenshot.png" alt="Screenshot" width="30%">`. Supported attributes are `src`, `alt`, `title`, `width`, and `height`; dimensions accept numbers (pixels) or percentages. Smart quotes (`“…”` and `‘…’`) are also accepted around attribute values. Other HTML tags remain plain text.
 
+Click an image or Mermaid diagram to enlarge it in a modal, or focus it with Tab and press Enter or Space. Use the modal’s + / − buttons (or keys) to zoom, scroll to pan, and Fit (or =) to fit the window. Esc, Close, or clicking the backdrop returns to the document. Modal zoom is independent of document zoom. Dragging to select diagram text keeps the document open; a document reload closes the modal.
+
 ## Development
 
 ```sh

@@ -13,6 +13,63 @@ final class VimKeyTests: XCTestCase, WKNavigationDelegate, WKScriptMessageHandle
     private var lastOpenLink: [String: Any]?
     private var lastImageSources: [String]?
     private var result: String?
+    func testImageModalZoomFocusKeyboardAndReload() {
+        let pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII="
+        let view = loadViewer("before\n\n[![Preview](local.png)](target.md)\n")
+        _ = js(view, "window.quickMarkview.setImageSources(1, {'local.png': '\(pixel)'}); ''")
+        settleRender(view)
+        _ = js(view, "getSelection().collapse(document.querySelector('p').firstChild, 0); document.querySelector('#content img').click(); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "true")
+        XCTAssertNil(lastOpenLink)
+        XCTAssertEqual(js(view, "document.querySelector('#media-title').textContent"), "Preview")
+        XCTAssertEqual(js(view, "document.querySelector('#media-frame').shadowRoot.querySelector('img').src"), pixel)
+        let fitWidth = Double(js(view, "String(document.querySelector('#media-frame').getBoundingClientRect().width)") ?? "") ?? 0
+        XCTAssertGreaterThan(fitWidth, 1)
+        press(view, "-", "e", "j", " ", "a", "a")
+        XCTAssertEqual(Double(js(view, "String(document.querySelector('#media-frame').getBoundingClientRect().width)") ?? "") ?? 0, fitWidth * 0.8, accuracy: 1)
+        XCTAssertTrue(zoomMessages.isEmpty)
+        XCTAssertEqual(js(view, "String(!!document.querySelector('#quickmarkview-editor'))"), "false")
+        press(view, "=")
+        XCTAssertEqual(Double(js(view, "String(document.querySelector('#media-frame').getBoundingClientRect().width)") ?? "") ?? 0, fitWidth, accuracy: 1)
+        press(view, "Escape")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "false")
+        XCTAssertEqual(js(view, "String(document.activeElement === document.querySelector('#content img'))"), "true")
+        _ = js(view, "document.querySelector('#content img').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "true")
+        _ = js(view, "document.querySelector('[data-media-action=close]').click(); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "false")
+        _ = js(view, "document.querySelector('#content img').click(); window.quickMarkview.setDocument('updated', null, 2); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "false")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-frame').shadowRoot.querySelector('img') === null)"), "true")
+    }
+
+    func testMermaidModalKeepsOriginalSVGAndDoesNotOpenAfterSelection() {
+        let view = loadViewer("before\n\n```mermaid\nflowchart LR\nA[One] --> B[Two]\n```\n")
+        for _ in 0..<20 {
+            if js(view, "String(!!document.querySelector('.mermaid svg'))") == "true" { break }
+            settleRender(view)
+        }
+        XCTAssertEqual(js(view, "document.querySelector('.mermaid').getAttribute('aria-haspopup')"), "dialog")
+        _ = js(view, "getSelection().selectAllChildren(document.querySelector('p')); document.querySelector('.mermaid svg .nodeLabel').dispatchEvent(new MouseEvent('click', {bubbles: true})); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "false")
+        _ = js(view, "getSelection().collapse(document.querySelector('p').firstChild, 0); document.querySelector('.mermaid svg .nodeLabel').dispatchEvent(new MouseEvent('click', {bubbles: true})); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "true")
+        XCTAssertEqual(js(view, "String(!!document.querySelector('.mermaid svg') && !!document.querySelector('#media-frame').shadowRoot.querySelector('svg .nodeLabel'))"), "true")
+        let width = Double(js(view, "String(document.querySelector('#media-frame').getBoundingClientRect().width)") ?? "") ?? 0
+        press(view, "+")
+        XCTAssertGreaterThan(Double(js(view, "String(document.querySelector('#media-frame').getBoundingClientRect().width)") ?? "") ?? 0, width)
+        XCTAssertTrue(zoomMessages.isEmpty)
+        _ = js(view, "document.querySelector('#media-viewer').dispatchEvent(new MouseEvent('click', {clientX: 0, clientY: 0, bubbles: true})); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "false")
+        XCTAssertEqual(js(view, "String(document.activeElement === document.querySelector('.mermaid'))"), "true")
+    }
+
+    func testBrokenImageDoesNotOpenModal() {
+        let view = loadViewer("![Missing](missing.png)\n")
+        _ = js(view, "document.querySelector('#content img').click(); ''")
+        XCTAssertEqual(js(view, "String(document.querySelector('#media-viewer').open)"), "false")
+    }
+
     func testHTMLImageWithSmartQuotesUsesLocalImageResolutionAndPercentageWidth() {
         let view = loadViewer("<img src=“images/screenshot.png” alt=“iOSブラウザ比較アプリの画面” width=“30%”>\n")
         XCTAssertEqual(lastImageSources, ["images/screenshot.png"])

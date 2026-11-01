@@ -115,6 +115,7 @@
       if (version !== window.quickMarkview.renderVersion) return;
       container.innerHTML = result.svg;
       if (result.bindFunctions) result.bindFunctions(container);
+      makeMediaFocusable(container, "Mermaid diagram");
       return result;
     }).catch(error => {
       if (version !== window.quickMarkview.renderVersion) return;
@@ -139,6 +140,98 @@
   }
 
   const post = message => window.webkit.messageHandlers.quickMarkview.postMessage(message);
+
+  function makeMediaFocusable(element, label) {
+    element.tabIndex = 0;
+    element.setAttribute("role", "button");
+    element.setAttribute("aria-label", `Enlarge ${label}`);
+    element.setAttribute("aria-haspopup", "dialog");
+    if (!element.title) element.title = "Click to enlarge";
+  }
+
+  const mediaViewer = document.createElement("dialog");
+  mediaViewer.id = "media-viewer";
+  mediaViewer.setAttribute("aria-labelledby", "media-title");
+  mediaViewer.innerHTML = `<div class="media-toolbar"><span id="media-title"></span><button type="button" data-media-action="out" aria-label="Zoom out">−</button><output id="media-scale" aria-label="Zoom level"></output><button type="button" data-media-action="in" aria-label="Zoom in">+</button><button type="button" data-media-action="fit">Fit</button><button type="button" data-media-action="close" autofocus>Close (Esc)</button></div><div id="media-viewport" tabindex="0" aria-label="Enlarged image; scroll to pan"><div id="media-frame"></div></div>`;
+  document.body.appendChild(mediaViewer);
+  const mediaViewport = mediaViewer.querySelector("#media-viewport");
+  const mediaFrame = mediaViewer.querySelector("#media-frame");
+  // Isolate cloned SVG IDs, markers, and Mermaid styles from the original.
+  const mediaRoot = mediaFrame.attachShadow({mode: "open"});
+  let mediaState = null;
+
+  function sizeMedia(scale) {
+    if (!mediaState) return;
+    const previous = mediaState.scale || scale;
+    const frame = mediaFrame.getBoundingClientRect(), viewport = mediaViewport.getBoundingClientRect();
+    const centerX = (viewport.left + mediaViewport.clientWidth / 2 - frame.left) / previous;
+    const centerY = (viewport.top + mediaViewport.clientHeight / 2 - frame.top) / previous;
+    mediaState.scale = scale;
+    mediaFrame.style.width = `${mediaState.width * scale}px`;
+    mediaFrame.style.height = `${mediaState.height * scale}px`;
+    mediaViewer.querySelector("#media-scale").textContent = `${Math.round(scale * 100)}%`;
+    mediaViewer.querySelector('[data-media-action="out"]').disabled = scale <= mediaState.fit / 4;
+    mediaViewer.querySelector('[data-media-action="in"]').disabled = scale >= Math.max(8, mediaState.fit * 4);
+    const resized = mediaFrame.getBoundingClientRect();
+    mediaViewport.scrollLeft += resized.left + centerX * scale - viewport.left - mediaViewport.clientWidth / 2;
+    mediaViewport.scrollTop += resized.top + centerY * scale - viewport.top - mediaViewport.clientHeight / 2;
+  }
+
+  function fitMedia() {
+    if (!mediaState) return;
+    mediaState.fit = Math.max(0.01, Math.min((mediaViewport.clientWidth - 40) / mediaState.width,
+      (mediaViewport.clientHeight - 40) / mediaState.height));
+    sizeMedia(mediaState.fit);
+    mediaViewport.scrollTo(0, 0);
+  }
+
+  function closeMedia() {
+    if (mediaViewer.open) mediaViewer.close();
+    const origin = mediaState && mediaState.origin;
+    mediaState = null;
+    mediaRoot.replaceChildren();
+    if (origin && origin.isConnected) origin.focus({preventScroll: true});
+  }
+
+  function mediaAction(action) {
+    if (action === "close") return closeMedia();
+    if (!mediaState) return;
+    if (action === "fit") return fitMedia();
+    const factor = action === "in" ? 1.25 : 0.8;
+    sizeMedia(Math.max(mediaState.fit / 4, Math.min(Math.max(8, mediaState.fit * 4), mediaState.scale * factor)));
+  }
+
+  function openMedia(origin) {
+    if (editState) return false;
+    const image = origin.matches("img"), source = image ? origin : origin.querySelector("svg");
+    if (!source || (image && (!source.complete || !source.naturalWidth))) return false;
+    const bounds = source.getBoundingClientRect(), box = !image && source.viewBox.baseVal;
+    const width = image ? source.naturalWidth : box && box.width || bounds.width;
+    const height = image ? source.naturalHeight : box && box.height || bounds.height;
+    if (!(width > 0 && height > 0)) return false;
+    const clone = source.cloneNode(true);
+    for (const name of ["width", "height", "tabindex", "role", "aria-label", "aria-haspopup", "title"]) clone.removeAttribute(name);
+    const style = document.createElement("style");
+    style.textContent = ":host{display:block}img,svg{display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important}";
+    mediaRoot.replaceChildren(style, clone);
+    mediaViewer.querySelector("#media-title").textContent = image ? source.alt || "Image" : "Mermaid diagram";
+    mediaState = {origin, width, height, scale: 0, fit: 1};
+    pending = "";
+    mediaViewer.showModal();
+    fitMedia();
+    return true;
+  }
+
+  mediaViewer.addEventListener("cancel", event => { event.preventDefault(); closeMedia(); });
+  mediaViewer.addEventListener("click", event => {
+    const action = event.target.closest("[data-media-action]");
+    if (action) mediaAction(action.dataset.mediaAction);
+    else if (event.target === mediaViewer) {
+      const rect = mediaViewer.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeMedia();
+    }
+  });
+  window.addEventListener("resize", () => { if (mediaViewer.open) fitMedia(); });
 
   function lineRange(nodes) {
     nodes = nodes.map(nearest).filter(Boolean);
@@ -745,6 +838,19 @@
   const isPrefix = keys => Object.keys(bindings).some(sequence => sequence.startsWith(keys));
 
   document.addEventListener("keydown", event => {
+    if (mediaViewer.open) {
+      if (event.key === "Escape") { event.preventDefault(); closeMedia(); }
+      else if (!event.metaKey && !event.altKey && !event.ctrlKey && ["+", "-", "="].includes(event.key)) {
+        event.preventDefault();
+        mediaAction(event.key === "+" ? "in" : event.key === "-" ? "out" : "fit");
+      }
+      return;
+    }
+    const media = event.target instanceof Element && event.target.closest('#content img, #content .mermaid[role="button"]');
+    if (media && !event.metaKey && !event.altKey && !event.ctrlKey && ["Enter", " "].includes(event.key) && openMedia(media)) {
+      event.preventDefault();
+      return;
+    }
     if (event.metaKey || event.altKey || event.isComposing) return;
     if (Object.hasOwn(zoomActions, event.key)) {
       const input = element => element instanceof Element &&
@@ -782,6 +888,11 @@
     if (bindings[keys]) bindings[keys](); else pending = keys;
   });
   document.addEventListener("click", event => {
+    const media = event.target instanceof Element ? event.target.closest("#content img, #content .mermaid") : null;
+    if (media && window.getSelection().isCollapsed && openMedia(media)) {
+      event.preventDefault();
+      return;
+    }
     const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
     if (anchor && followLink(anchor)) event.preventDefault();
   });
@@ -816,6 +927,7 @@
       });
     },
     setDocument: function (source, line, revision, language) {
+      closeMedia();
       if (editState) closeEditor(true);
       const oldScroll = window.scrollY;
       const version = ++this.renderVersion;
@@ -835,6 +947,7 @@
         toc.innerHTML = "";
       } else {
         content.innerHTML = md.renderer.render(tokens, md.options, env);
+        content.querySelectorAll("img").forEach(image => makeMediaFocusable(image, image.alt || "image"));
       }
       applyStashMarks();
       this.currentRevision = Number(revision || 0);
