@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="QuickMarkview は、Neovim と WezTerm、コーディングエージェントのための macOS 用 Markdown ビューアです。表示中の文章を選んで、そのまま Claude Code や Codex に送れます。">
+<title>QuickMarkview - Neovim とエージェントのための Markdown ビューア</title>
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="#top"><img src="../assets/icon.png" alt="" width="30" height="30">QuickMarkview</a>
+  <a href="https://github.com/luckpoint/QuickMarkview">GitHub</a>
+  <a href="../index.html" hreflang="en" lang="en" onclick="try { localStorage.setItem('quickmarkview-lang', 'en') } catch (e) {}">English</a>
+  <a class="button" href="#install">インストール</a>
+</nav>
+
+<main>
+<header id="top" class="center">
+  <img class="icon" src="../assets/icon.png" alt="QuickMarkview のアイコン" width="256" height="256">
+  <h1>読みやすく表示して、そのままエージェントへ。</h1>
+  <p class="lead">Neovim とコーディングエージェントの間で使う、macOS 用の Markdown ビューアです。気になった部分を選んで、Claude Code や Codex にすぐ質問できます。</p>
+  <a class="button" href="#install">Mac にインストール</a>
+  <p class="note">無料のオープンソース。macOS 13 以降に対応</p>
+  <img class="shot" src="../assets/ja-doc.webp" alt="目次と Mermaid の図がある設計書を表示した QuickMarkview" width="2240" height="1520">
+</header>
+
+<section class="mist">
+  <h2 class="center">エディタの動きに、ついてくる。</h2>
+  <ul class="features">
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 19h16M4 12h7M16 9v6"/></svg>
+      <h3>同じ行から開く</h3>
+      <p>Neovim から開くと、カーソルのある行が表示されます。保存すれば、読んでいた位置のまま更新されます。</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v6a3 3 0 0 0 3 3H14"/></svg>
+      <h3>図もそのまま描く</h3>
+      <p>Mermaid の図、表、色分けされたコード、手元の画像をその場に表示します。図はクリックで拡大できます。</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14.5h8"/></svg>
+      <h3>Vim と同じ指使い</h3>
+      <p>表示中のページを <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> や <kbd>gg</kbd>、<kbd>v</kbd> で操作できます。<kbd>e</kbd> を押せば、段落をその場で直せます。</p>
+    </li>
+  </ul>
+</section>
+
+<section class="center">
+  <h2>「ここ」を選んで、質問する。</h2>
+  <p class="lead">文章を選んで <kbd>Space</kbd> <kbd>a</kbd> <kbd>a</kbd> を押すと、ファイル名、行番号、選んだ文章が入力済みで開きます。質問を書いて <kbd>⇧↩</kbd> を押せば、WezTerm の隣のペインにいるエージェントへ届きます。</p>
+  <img class="shot" src="../assets/ja-request.webp" alt="選択した再送ルールの表について質問を書いた送信画面" width="2240" height="1520" loading="lazy">
+</section>
+
+<section class="mist">
+  <div class="split">
+    <img class="shot" src="../assets/ja-review.webp" alt="変更された部分が黄色、追加された部分が緑で示された文書" width="2240" height="1520" loading="lazy">
+    <div>
+      <h2>エージェントが変えた場所が、すぐわかる。</h2>
+      <p>追加は緑、変更は黄色で示します。<kbd>[[</kbd> と <kbd>]]</kbd> で、開いたことのあるファイルをまたいで変更箇所を移動できます。確認が済んだら <kbd>Space</kbd> <kbd>c</kbd> <kbd>c</kbd> でまとめて確認済みにします。</p>
+      <p><strong>オフラインで動きます。</strong>表示の処理はすべて Mac の中で行い、外部の画像は読み込みません。</p>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="install center">
+  <h2>ソースからインストール。</h2>
+  <p class="lead">スクリプトがアプリをビルドして「アプリケーション」に入れ、<code>qmv</code> コマンドを <code>~/.local/bin</code> に追加します。</p>
+  <pre tabindex="0"><code><span>git clone https://github.com/luckpoint/QuickMarkview.git</span>
+<span>cd QuickMarkview</span>
+<span>scripts/install.sh</span>
+<span>qmv README.md</span></code></pre>
+  <p class="note">macOS 13 以降と Xcode 26 が必要です。エージェントへの送信には WezTerm も使います。</p>
+  <a class="button" href="https://github.com/luckpoint/QuickMarkview#neovim-example">Neovim の設定を見る</a>
+</section>
+</main>
+
+<footer>
+  <span>© 2026 luckpoint</span>
+  <a href="https://github.com/luckpoint/QuickMarkview#readme">ドキュメント（英語）</a>
+  <a href="https://github.com/luckpoint/QuickMarkview/issues">不具合を報告</a>
+  <a href="https://github.com/luckpoint/QuickMarkview/blob/main/LICENSE">MIT ライセンス</a>
+</footer>
+</body>
+</html>

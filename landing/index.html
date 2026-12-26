@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="QuickMarkview is a macOS Markdown viewer for Neovim, WezTerm, and coding agents. Select part of the rendered page and send it to Claude Code or Codex.">
+<title>QuickMarkview - Markdown viewer for Neovim and coding agents</title>
+<link rel="alternate" hreflang="ja" href="ja/index.html">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css">
+<script>
+  // Japanese-first browsers go to the Japanese page unless English was chosen.
+  try {
+    if (/^ja/i.test(navigator.language) && !/bot|crawl|spider/i.test(navigator.userAgent) &&
+        localStorage.getItem('quickmarkview-lang') !== 'en') {
+      location.replace('ja/index.html' + location.search + location.hash)
+    }
+  } catch (e) {}
+</script>
+</head>
+<body>
+<nav>
+  <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="30" height="30">QuickMarkview</a>
+  <a href="https://github.com/luckpoint/QuickMarkview">GitHub</a>
+  <a href="ja/index.html" hreflang="ja" lang="ja" onclick="try { localStorage.removeItem('quickmarkview-lang') } catch (e) {}">日本語</a>
+  <a class="button" href="#install">Install</a>
+</nav>
+
+<main>
+<header id="top" class="center">
+  <img class="icon" src="assets/icon.png" alt="QuickMarkview app icon" width="256" height="256">
+  <h1>Read it rendered. Send it to your agent.</h1>
+  <p class="lead">A Markdown viewer for macOS that sits between Neovim and your coding agent. Select any part of the page and ask Claude Code or Codex about it.</p>
+  <a class="button" href="#install">Install for Mac</a>
+  <p class="note">Free and open source, for macOS 13 or later</p>
+  <img class="shot" src="assets/en-doc.webp" alt="QuickMarkview showing a design document with a table of contents and a Mermaid flowchart" width="2240" height="1520">
+</header>
+
+<section class="mist">
+  <h2 class="center">It keeps up with your editor.</h2>
+  <ul class="features">
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 19h16M4 12h7M16 9v6"/></svg>
+      <h3>Opens on the same line</h3>
+      <p>Open a file from Neovim and the page starts at your cursor. Save, and it updates without losing your place.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v6a3 3 0 0 0 3 3H14"/></svg>
+      <h3>Draws your diagrams</h3>
+      <p>Mermaid diagrams, tables, highlighted code, and local images all appear in place. Click a diagram to enlarge it.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14.5h8"/></svg>
+      <h3>Moves like Vim</h3>
+      <p>Use <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd>, <kbd>gg</kbd>, and <kbd>v</kbd> on the rendered page. Press <kbd>e</kbd> to fix a paragraph on the spot.</p>
+    </li>
+  </ul>
+</section>
+
+<section class="center">
+  <h2>Point at the part you mean.</h2>
+  <p class="lead">Select some text and press <kbd>Space</kbd> <kbd>a</kbd> <kbd>a</kbd>. The file, line numbers, and selection are already filled in. Type your question, press <kbd>⇧↩</kbd>, and it goes to the agent in the next WezTerm pane.</p>
+  <img class="shot" src="assets/en-request.webp" alt="Request panel with a question about the selected retry policy table, ready to send" width="2240" height="1520" loading="lazy">
+</section>
+
+<section class="mist">
+  <div class="split">
+    <img class="shot" src="assets/en-review.webp" alt="Document with edited blocks marked in amber and an added block marked in green" width="2240" height="1520" loading="lazy">
+    <div>
+      <h2>See what your agent changed.</h2>
+      <p>Added blocks turn green and edited ones amber. Jump between them with <kbd>[[</kbd> and <kbd>]]</kbd>, across every file you've opened, then press <kbd>Space</kbd> <kbd>c</kbd> <kbd>c</kbd> to mark them all reviewed.</p>
+      <p><strong>Works offline.</strong> Pages are rendered on your Mac, and remote images are never loaded.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="install center">
+  <h2>Install from source.</h2>
+  <p class="lead">The script builds the app, puts it in Applications, and links the <code>qmv</code> command into <code>~/.local/bin</code>.</p>
+  <pre tabindex="0"><code><span>git clone https://github.com/luckpoint/QuickMarkview.git</span>
+<span>cd QuickMarkview</span>
+<span>scripts/install.sh</span>
+<span>qmv README.md</span></code></pre>
+  <p class="note">You need macOS 13 or later and Xcode 26. Sending to an agent also needs WezTerm.</p>
+  <a class="button" href="https://github.com/luckpoint/QuickMarkview#neovim-example">Set up Neovim</a>
+</section>
+</main>
+
+<footer>
+  <span>© 2026 luckpoint</span>
+  <a href="https://github.com/luckpoint/QuickMarkview#readme">Documentation</a>
+  <a href="https://github.com/luckpoint/QuickMarkview/issues">Report an issue</a>
+  <a href="https://github.com/luckpoint/QuickMarkview/blob/main/LICENSE">MIT License</a>
+</footer>
+</body>
+</html>
